@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Determinante 3x3</title>
+  <link rel="stylesheet" href="estilos.css">
+  <style>
+    .matriz { display: grid; grid-template-columns: repeat(3, 90px); gap: 8px; margin: 10px 0; }
+    .matriz input { padding: 8px; font-size: 1rem; width: 86px; }
+    .controls { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .resultado { font-weight: bold; margin-top: 12px; }
+    .error { color: #b00; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <!-- Si pones "fondo.gif" en la misma carpeta, se cargará aquí como <img> para mejor control del escalado -->
+    <img src="fondo.gif" alt="fondo"/>
+  </div>
+  <div class="overlay" aria-hidden="true"></div>
+
+  <main class="container opaque" role="main">
+    <h2>Calculadora de Determinante de Matriz 3×3</h2>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div style="flex:1">
+        <div class="instructions">
+      <p><strong>Instrucciones:</strong> Rellena las 9 casillas con números reales. Pulsa <strong>Calcular Determinante</strong> o presiona <strong>Enter</strong> en cualquier casilla para obtener el resultado. Usa <em>Limpiar</em> para vaciar la matriz o <em>Llenar Aleatorio</em> para probar valores rápidamente.</p>
+        </div>
+      </div>
+      <div style="min-width:220px;display:flex;gap:8px;align-items:center;justify-content:flex-end">
+        <label style="font-size:0.85rem;color:var(--muted);">Fondo</label>
+  <button id="toggleFondo" title="Activa/Desactiva fondo" style="padding:8px 10px;border-radius:8px;">OFF</button>
+        <select id="modoFondo" title="Modo ajuste del GIF" style="padding:8px;border-radius:8px;background:rgba(255,255,255,0.03);color:var(--text);">
+          <option value="cover">Cover (rellenar)</option>
+          <option value="contain">Contain (ver todo)</option>
+          <option value="fit-width">Fit width</option>
+          <option value="fit-height">Fit height</option>
+        </select>
+  <label style="display:flex;align-items:center;gap:6px;color:var(--muted)"><input id="panelOpaco" type="checkbox" checked> Panel opaco</label>
+      </div>
+    </div>
+
+    <section aria-label="Entrada de matriz">
+      <div class="matriz" aria-label="Matriz 3 por 3">
+        <input id="a" type="number" placeholder="a" step="any">
+        <input id="b" type="number" placeholder="b" step="any">
+        <input id="c" type="number" placeholder="c" step="any">
+
+        <input id="d" type="number" placeholder="d" step="any">
+        <input id="e" type="number" placeholder="e" step="any">
+        <input id="f" type="number" placeholder="f" step="any">
+
+        <input id="g" type="number" placeholder="g" step="any">
+        <input id="h" type="number" placeholder="h" step="any">
+        <input id="i" type="number" placeholder="i" step="any">
+      </div>
+
+      <div class="controls">
+        <button id="btnCalcular">Calcular Determinante</button>
+        <button id="btnLimpiar" class="secondary">Limpiar</button>
+        <button id="btnAleatorio" class="secondary">Llenar Aleatorio</button>
+      </div>
+
+      <p id="mensaje" class="error" aria-live="polite"></p>
+      <p id="resultado" class="resultado" aria-live="polite"></p>
+    </section>
+
+    
+  </main>
+  <script>
+    const ids = ['a','b','c','d','e','f','g','h','i'];
+
+    function leerValor(id) {
+      const v = parseFloat(document.getElementById(id).value);
+      return Number.isFinite(v) ? v : null;
+    }
+
+    function validarYLeer() {
+      const valores = ids.map(leerValor);
+      for (let k = 0; k < valores.length; k++) {
+        if (valores[k] === null) {
+          mostrarMensaje('Por favor completa todos los campos con números válidos.');
+          document.getElementById('resultado').textContent = '';
+          return null;
+        }
+      }
+      mostrarMensaje('');
+      return valores;
+    }
+
+    function formatoNumero(n) {
+      if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+      return Number(n.toFixed(6)).toString();
+    }
+
+    function calcular() {
+      const v = validarYLeer();
+      if (!v) return;
+      const [a,b,c,d,e,f,g,h,i] = v;
+      const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+      document.getElementById('resultado').textContent = 'Determinante = ' + formatoNumero(det);
+    }
+
+    function mostrarMensaje(txt) {
+      document.getElementById('mensaje').textContent = txt;
+    }
+
+    function limpiar() {
+      ids.forEach(id => document.getElementById(id).value = '');
+      document.getElementById('resultado').textContent = '';
+      mostrarMensaje('');
+    }
+
+    function llenarAleatorio() {
+      // valores enteros aleatorios entre -10 y 10
+      ids.forEach(id => document.getElementById(id).value = (Math.floor(Math.random()*21)-10));
+      mostrarMensaje('');
+    }
+
+    // Eventos
+    document.getElementById('btnCalcular').addEventListener('click', calcular);
+    document.getElementById('btnLimpiar').addEventListener('click', limpiar);
+    document.getElementById('btnAleatorio').addEventListener('click', llenarAleatorio);
+
+    // Enter en cualquier input calcula
+    document.querySelectorAll('.matriz input').forEach(inp => {
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') calcular();
+      });
+    });
+
+    // Controles de fondo y apariencia
+    const toggleFondo = document.getElementById('toggleFondo');
+    const modoFondo = document.getElementById('modoFondo');
+    const panelOpaco = document.getElementById('panelOpaco');
+    const bgImg = document.querySelector('.bg img');
+
+    function setModo(modo){
+      // reset clases
+      // reset clases en bgImg y en el container si tiene background interno
+      if(bgImg) bgImg.classList.remove('fit-cover','fit-contain','fit-width','fit-height');
+      const main = document.querySelector('.container');
+      main.classList.remove('with-bg-cover','with-bg-contain','with-bg-fit-width','with-bg-fit-height');
+      switch(modo){
+        case 'contain': if(bgImg) bgImg.classList.add('fit-contain'); main.classList.add('with-bg-contain'); break;
+        case 'fit-width': if(bgImg) bgImg.classList.add('fit-width'); main.classList.add('with-bg-fit-width'); break;
+        case 'fit-height': if(bgImg) bgImg.classList.add('fit-height'); main.classList.add('with-bg-fit-height'); break;
+        default: if(bgImg) bgImg.classList.add('fit-cover'); main.classList.add('with-bg-cover'); break;
+      }
+    }
+
+    function toggleBackground(enabled){
+      if(!bgImg) return;
+      // si el panel ya muestra el fondo internamente, no mostramos el bg global
+      const main = document.querySelector('.container');
+      const panelHasBg = main.classList.contains('with-bg-cover') || main.classList.contains('with-bg-contain') || main.classList.contains('with-bg-fit-width') || main.classList.contains('with-bg-fit-height');
+      if(panelHasBg){
+        if(enabled){
+          // el usuario quiere el fondo global: quitar fondo interno y mostrar bg global
+          main.classList.remove('with-bg-cover','with-bg-contain','with-bg-fit-width','with-bg-fit-height');
+          bgImg.style.display = '';
+          toggleFondo.textContent = 'ON';
+          return;
+        } else {
+          // mantener el fondo interno en el panel
+          bgImg.style.display = 'none';
+          toggleFondo.textContent = 'OFF';
+          return;
+        }
+      }
+      if(enabled){
+        bgImg.style.display = '';
+        toggleFondo.textContent = 'ON';
+      } else {
+        bgImg.style.display = 'none';
+        toggleFondo.textContent = 'OFF';
+      }
+    }
+
+    toggleFondo.addEventListener('click', () => {
+      const on = toggleFondo.textContent !== 'ON';
+      toggleBackground(on);
+    });
+
+    modoFondo.addEventListener('change', () => {
+      const main = document.querySelector('.container');
+      const panelIsOpaque = panelOpaco.checked;
+      setModo(modoFondo.value);
+      if(panelIsOpaque){
+        // si el panel está opaco, no queremos fondo interno
+        main.classList.remove('with-bg-cover','with-bg-contain','with-bg-fit-width','with-bg-fit-height');
+      }
+    });
+    panelOpaco.addEventListener('change', () => {
+      const main = document.querySelector('.container');
+      if(panelOpaco.checked) {
+        // panel opaco: quitar cualquier fondo interno y ocultar GIF global
+        main.classList.add('opaque');
+        main.classList.remove('with-bg-cover','with-bg-contain','with-bg-fit-width','with-bg-fit-height');
+        toggleBackground(false);
+      } else {
+        // panel translúcido con GIF dentro del panel
+        main.classList.remove('opaque');
+        // aplicar el modo seleccionado como fondo del panel
+        setModo(modoFondo.value);
+        // asegurarse de que el bg global está oculto para no duplicar
+        toggleBackground(false);
+      }
+    });
+
+  // inicializar valores: fondo OFF y panel opaco por defecto para máxima legibilidad
+  setModo(modoFondo.value);
+  // panelOpaco checkbox ya inicializado en HTML (checked), asegurar clase
+  const mainInit = document.querySelector('.container');
+  mainInit.classList.add('opaque');
+  // remover cualquier fondo interno aplicado por setModo cuando el panel está opaco
+  mainInit.classList.remove('with-bg-cover','with-bg-contain','with-bg-fit-width','with-bg-fit-height');
+  toggleBackground(false);
+
+  </script>
+
+</body>
+</html>
